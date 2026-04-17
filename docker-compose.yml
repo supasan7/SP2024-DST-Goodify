@@ -1,0 +1,68 @@
+version: '3.8'
+
+services:
+  db:
+    image: mysql:8.0
+    restart: always
+    environment:
+      MYSQL_DATABASE: goodify_db
+      MYSQL_USER: goodify_user
+      MYSQL_PASSWORD: goodify_password
+      MYSQL_ROOT_PASSWORD: root_password
+    ports:
+      - '3306:3306'
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot_password"]
+      timeout: 20s
+      retries: 10
+
+  backend:
+    build:
+      context: ./SP2024-DST-Goodify-Backend-main
+      dockerfile: Dockerfile
+    restart: always
+    ports:
+      - '5001:5000'
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      - NODE_ENV=development
+      - PORT=5000
+      - DB_HOST=db
+      - DB_PORT=3306
+      - DB_USER=goodify_user
+      - DB_PASSWORD=goodify_password
+      - DB_NAME=goodify_db
+      - FRONTEND_URL=http://localhost:3000
+      - SESSION_SECRET=dummy_session_secret_12345
+      - JWT_SECRET=dummy_jwt_secret_12345
+      - REFRESH_TOKEN_SECRET=dummy_refresh_secret_12345
+      - EMAIL_USER=dummy@dummy.com
+      - EMAIL_PASS=dummy
+      - CLOUDINARY_CLOUD_NAME=dummy
+      - CLOUDINARY_API_KEY=dummy
+      - CLOUDINARY_API_SECRET=dummy
+      - FACEBOOK_APP_ID=dummy_id
+      - FACEBOOK_APP_SECRET=dummy_secret
+      - FACEBOOK_CALLBACK_URL=http://localhost:5000/api/auth/oauth/facebook/callback
+      - GOOGLE_CLIENT_ID=dummy_client_id
+      - GOOGLE_CLIENT_SECRET=dummy_client_secret
+      - GOOGLE_REDIRECT_URI=http://localhost:5000/api/auth/oauth/google/callback
+
+  frontend:
+    build:
+      context: ./SP2024-DST-Goodify-Frontend-main
+      dockerfile: Dockerfile
+    restart: always
+    ports:
+      - '3000:3000'
+    depends_on:
+      - backend
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:5001
+
+volumes:
+  db_data:
